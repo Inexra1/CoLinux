@@ -32,9 +32,9 @@ configuration they consume.
 | Chroot | `lb chroot` | Installs package lists, copies `includes.chroot/`, runs `hooks/normal/*.chroot` in lexical order | `package-lists/`, `includes.chroot/`, `hooks/normal/0100…0600` |
 | Binary | `lb build` | Kernel + initramfs installed, squashfs packed, bootloaders written, ISO assembled with xorriso | bootloader defaults (see below), `--binary-images iso-hybrid`, `--debian-installer none` |
 
-`lb build` runs the full pipeline from configure; `--config-only` stops
-after stage 1, which is why `make config` validates option changes in
-seconds without touching the network.
+`build-iso.sh` always runs `lb config` first; `lb build` then executes
+stages 2–4. `--config-only` stops after stage 1, which is why `make config`
+validates option changes in seconds without touching the network.
 
 ### Hook order (chroot stage)
 

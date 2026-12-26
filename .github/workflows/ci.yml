@@ -1,0 +1,52 @@
+name: CoLinux CI
+
+# Two jobs:
+#   1. lint-and-smoke — shellcheck + the hermetic smoke suite (fast, no build)
+#   2. lb-config      — prove the exact `lb config` invocation validates
+#                       against a real live-build (no ISO download/build)
+# A full ISO build is intentionally not done in CI: it downloads ~1 GB of
+# Debian packages and takes 10-25 minutes. `make config` catches option and
+# config-tree regressions in seconds; release ISOs are built locally.
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  lint-and-smoke:
+    name: Lint + smoke test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install shellcheck
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y shellcheck
+
+      - name: Lint and smoke test (make test)
+        run: make test
+
+  lb-config:
+    name: Validate live-build configuration
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install live-build toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y live-build debootstrap xorriso squashfs-tools
+
+      - name: Run lb config with the CoLinux option set
+        run: sudo ./scripts/build-iso.sh --config-only
+
+      - name: Show generated config tree
+        run: |
+          find config -maxdepth 2 | sort
+          echo "--- dry-run command line (for the log):"
+          ./scripts/build-iso.sh --dry-run || true
+
+      - name: Clean generated state
+        if: always()
+        run: sudo make clean || true

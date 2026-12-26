@@ -1,0 +1,15 @@
+# CoLinux ZRAM swap configuration (read by zram-tools' zramswap.service).
+# ZRAM is the primary swap on the live system: compressed RAM instead of a
+# swapfile that, on a live overlay, would just consume the RAM it protects.
+#
+# ALGO=lz4     fastest decompress, good ratio at small sizes (kernel 6.1)
+# PERCENT=50   zram device = 50% of RAM (e.g. 512 MB device on a 1 GB VM,
+#              typically ~150-250 MB of actual RAM once compressed)
+# SIZE=        leave unset: in zram-tools, a set SIZE overrides PERCENT.
+#              Uncomment and set (MiB) only to pin an absolute device size.
+#PRIORITY=100  zram-tools >= 0.3.5 honours PRIORITY; kept commented so older
+#              zram-tools (which ignore unknown keys) behave identically.
+
+ALGO=lz4
+PERCENT=50
+#SIZE=256

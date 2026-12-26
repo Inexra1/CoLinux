@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=CoLinux: update notifier disabled
+Exec=update-notifier
+Hidden=true
+X-GNOME-Autostart-enabled=false

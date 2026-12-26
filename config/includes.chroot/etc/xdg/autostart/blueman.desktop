@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=CoLinux: Bluetooth applet disabled
+Exec=blueman-applet
+Hidden=true
+X-GNOME-Autostart-enabled=false

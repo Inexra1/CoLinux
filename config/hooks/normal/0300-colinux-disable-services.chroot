@@ -1,0 +1,110 @@
+#!/bin/sh
+# 0300-colinux-disable-services.chroot — mask non-essential services and
+# enable CoLinux defaults inside the build chroot.
+#
+# Masking (symlink unit -> /dev/null) is stronger than disabling: the unit
+# cannot be started even if another package's [Install] section wants it,
+# or D-Bus tries to activate it. Revert on a running system with:
+#   sudo systemctl unmask <unit> && sudo systemctl enable --now <unit>
+# (scripts/disable-services.sh --restore does the whole list at once.)
+#
+# Paths honour COLINUX_HOOK_ROOT for testing against a staging directory.
+# Keep the unit lists below in sync with scripts/disable-services.sh.
+set -eu
+
+R="${COLINUX_HOOK_ROOT:-}"
+SYSTEMD_DIR="$R/etc/systemd/system"
+
+# Units whose *absence* is most of the point (they are also not installed by
+# the package lists) — masking guards against transitive pulls.
+MASK_UNITS="cups.service cups.socket cups-browsed.service \
+avahi-daemon.service avahi-daemon.socket \
+ModemManager.service bluetooth.service \
+systemd-resolved.service rsyslog.service \
+snapd.service snapd.socket snapd.seeded.service \
+packagekit.service colord.service switcheroo-control.service geoclue.service \
+tracker-miner-fs-3.service tracker-extract-3.service \
+gnome-software.service"
+
+# Cache/metadata timers: useless during a live session, and on installed
+# systems apt/man maintenance is a deliberate manual action in CoLinux.
+DISABLE_TIMERS="apt-daily.timer apt-daily-upgrade.timer man-db.timer"
+
+ENABLE_UNITS="sddm.service NetworkManager.service systemd-timesyncd.service \
+zramswap.service colinux-swap.service"
+
+mkdir -p "$SYSTEMD_DIR"
+
+mask_unit() {
+    unit="$1"
+    if [ -z "$R" ] && command -v systemctl >/dev/null 2>&1; then
+        systemctl mask "$unit" 2>/dev/null || true
+    fi
+    # Deterministic equivalent of `systemctl mask` (what mask creates), and
+    # the only path that works in a staging root without a running systemd.
+    ln -sf /dev/null "$SYSTEMD_DIR/$unit"
+    echo "[hook 0300] masked $unit"
+}
+
+disable_timer() {
+    unit="$1"
+    if [ -z "$R" ] && command -v systemctl >/dev/null 2>&1; then
+        systemctl disable "$unit" 2>/dev/null || true
+    fi
+    for wants in "$SYSTEMD_DIR"/*.wants; do
+        [ -e "$wants/$unit" ] || [ -L "$wants/$unit" ] || continue
+        rm -f "$wants/$unit"
+    done
+    echo "[hook 0300] disabled timer $unit"
+}
+
+# Find a unit file under a (possibly staging) root; prints its in-image path.
+find_unit() {
+    unit="$1"
+    for dir in /etc/systemd/system /usr/lib/systemd/system /lib/systemd/system; do
+        if [ -e "$R$dir/$unit" ]; then
+            printf '%s\n' "$dir/$unit"
+            return 0
+        fi
+    done
+    return 1
+}
+
+enable_unit() {
+    unit="$1"
+    if [ -z "$R" ] && command -v systemctl >/dev/null 2>&1; then
+        systemctl enable "$unit" 2>/dev/null || true
+        echo "[hook 0300] enabled $unit (systemctl)"
+        return 0
+    fi
+    # Manual enablement for staging roots: honour the unit's [Install] section.
+    in_image_path="$(find_unit "$unit" || true)"
+    if [ -z "$in_image_path" ]; then
+        echo "[hook 0300] WARNING: unit $unit not found, cannot enable"
+        return 0
+    fi
+    wanted_by="$(awk -F= '/^WantedBy=/ { print $2; exit }' "$R$in_image_path")"
+    if [ -z "$wanted_by" ]; then
+        echo "[hook 0300] WARNING: $unit has no WantedBy, skipping manual enable"
+        return 0
+    fi
+    for target in $wanted_by; do
+        mkdir -p "$SYSTEMD_DIR/$target.wants"
+        ln -sf "$in_image_path" "$SYSTEMD_DIR/$target.wants/$unit"
+    done
+    echo "[hook 0300] enabled $unit (manual, WantedBy: $wanted_by)"
+}
+
+for u in $MASK_UNITS; do mask_unit "$u"; done
+for u in $DISABLE_TIMERS; do disable_timer "$u"; done
+for u in $ENABLE_UNITS; do enable_unit "$u"; done
+
+# Boot target: graphical (SDDM autologin enters LXQt directly).
+if [ -z "$R" ] && command -v systemctl >/dev/null 2>&1; then
+    systemctl set-default graphical.target 2>/dev/null || true
+else
+    ln -sf /usr/lib/systemd/system/graphical.target "$SYSTEMD_DIR/default.target"
+fi
+echo "[hook 0300] default.target -> graphical.target"
+
+echo "[hook 0300] service masking/enablement complete"

@@ -1,0 +1,43 @@
+#!/bin/sh
+# 0500-colinux-cleanup.chroot — final image hygiene: purge orphaned
+# packages (leftovers of build-time dependencies), clear apt caches and
+# lists, truncate logs, drop residual-config packages and man caches.
+#
+# Honest bookkeeping: this shrinks the ISO/squashfs. It does not by itself
+# save idle RAM (caches are not resident) — RAM savings come from the
+# package selection and hook 0300. Both matter, for different resources.
+#
+# Runs apt only in a real chroot (COLINUX_HOOK_ROOT unset); against a
+# staging root it only cleans files under that root.
+set -u
+
+R="${COLINUX_HOOK_ROOT:-}"
+
+if [ -z "$R" ]; then
+    echo "[hook 0500] apt-get autoremove --purge"
+    DEBIAN_FRONTEND=noninteractive apt-get autoremove --purge -y || echo "[hook 0500] WARNING: autoremove failed (continuing)"
+    DEBIAN_FRONTEND=noninteractive apt-get autoclean || true
+    DEBIAN_FRONTEND=noninteractive apt-get clean || true
+
+    # Purge packages in residual-config state (rc), if any remain.
+    residual="$(dpkg -l 2>/dev/null | awk '/^rc/{print $2}' || true)"
+    if [ -n "$residual" ]; then
+        echo "[hook 0500] purging residual-config packages:"
+        printf '%s\n' "$residual"
+        printf '%s\n' "$residual" | xargs -r dpkg --purge || true
+    fi
+else
+    echo "[hook 0500] staging root detected — skipping apt operations"
+fi
+
+# apt lists/cache: delete contents, keep the directories themselves.
+find "$R/var/lib/apt/lists" -mindepth 1 -maxdepth 1 -delete 2>/dev/null || true
+find "$R/var/cache/apt/archives" -mindepth 1 -maxdepth 1 -name '*.deb' -delete 2>/dev/null || true
+
+# Truncate logs accumulated during the build (keep files, drop contents).
+find "$R/var/log" -type f -exec truncate -s 0 {} + 2>/dev/null || true
+
+# man page caches/indexes are regenerable; docs themselves stay installed.
+find "$R/var/cache/man" -mindepth 1 -delete 2>/dev/null || true
+
+echo "[hook 0500] cleanup complete"

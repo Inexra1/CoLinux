@@ -1,0 +1,13 @@
+[Unit]
+Description=CoLinux swapfile setup (installed systems; no-op on live/ZRAM)
+After=local-fs.target
+Before=swap.target
+ConditionPathExists=/usr/libexec/colinux/colinux-swap.sh
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/colinux/colinux-swap.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

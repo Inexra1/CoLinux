@@ -1,0 +1,41 @@
+#!/bin/sh
+# 0400-colinux-autostart.chroot — remove heavyweight XDG autostart entries
+# from the image. Belt-and-braces with the Hidden=true overrides shipped in
+# config/includes.chroot/etc/xdg/autostart/ (blueman, update-notifier):
+# entries removed here cannot autostart even if a package ships them under
+# an unexpected filename.
+#
+# What stays: pcmanfm-qt desktop, lxqt-panel/session, nm-applet, qlipper,
+# lxqt-powermanagement, PipeWire/WirePlumber session helpers — i.e. the
+# desktop you can see. What goes: indexers, software-store updaters,
+# on-screen keyboards and Bluetooth applets that would sit in RAM doing
+# nothing for the session's whole life.
+#
+# Revert: reinstall the owning package (apt-get install --reinstall <pkg>)
+# or delete the Hidden=true override file for that entry.
+set -eu
+
+R="${COLINUX_HOOK_ROOT:-}"
+AUTOSTART_DIR="$R/etc/xdg/autostart"
+
+removed=0
+for pattern in \
+    '*tracker*' \
+    '*org.gnome.Software*' '*gnome-software*' \
+    'update-notifier*' \
+    '*packagekit*' '*PackageKit*' \
+    '*blueman*' \
+    'onboard*' \
+    '*evolution-alarm*' \
+    'gnome-initial-setup*'
+do
+    for entry in "$AUTOSTART_DIR"/$pattern; do
+        # Unmatched globs stay literal in POSIX sh — test existence.
+        [ -e "$entry" ] || [ -L "$entry" ] || continue
+        echo "[hook 0400] removing autostart entry: ${entry#"$R"}"
+        rm -f "$entry"
+        removed=$((removed + 1))
+    done
+done
+
+echo "[hook 0400] autostart trimming complete ($removed entries removed)"

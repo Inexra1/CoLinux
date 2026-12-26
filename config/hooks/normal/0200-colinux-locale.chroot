@@ -1,0 +1,17 @@
+#!/bin/sh
+# 0200-colinux-locale.chroot — generate en_US.UTF-8 so the default locale
+# from /etc/default/locale actually exists inside the chroot.
+set -eu
+
+R="${COLINUX_HOOK_ROOT:-}"
+
+if [ -f "$R/etc/locale.gen" ]; then
+    # Uncomment en_US.UTF-8 (idempotent) and generate it in a real chroot.
+    sed -i 's/^# *en_US\.UTF-8 UTF-8/en_US.UTF-8 UTF-8/' "$R/etc/locale.gen"
+    if [ -z "$R" ] && command -v locale-gen >/dev/null 2>&1; then
+        locale-gen en_US.UTF-8 || true
+    fi
+    echo "[hook 0200] en_US.UTF-8 selected in locale.gen"
+else
+    echo "[hook 0200] no locale.gen found (locales package absent?) — skipping"
+fi

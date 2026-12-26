@@ -1,0 +1,49 @@
+#!/bin/sh
+# 0100-colinux-branding.chroot — CoLinux identity inside /etc/os-release,
+# hostname fallback, and live-user group membership.
+#
+# Runs inside the build chroot (paths are absolute there). For testing
+# outside a build, set COLINUX_HOOK_ROOT to a staging directory; paths are
+# then prefixed with it and host-mutating commands are skipped.
+set -eu
+
+R="${COLINUX_HOOK_ROOT:-}"
+
+# --- os-release ---------------------------------------------------------------
+# Debian ships /etc/os-release as a symlink to ../usr/lib/os-release, and
+# parsers use the LAST assignment for a key, so appending overrides works.
+# ID stays "debian" on purpose: third-party installers, apt helpers and
+# scripts that branch on ID=debian keep working on CoLinux.
+OS_RELEASE="$R/usr/lib/os-release"
+if [ -f "$OS_RELEASE" ]; then
+    # Remove overrides from a previous hook run so rebuilds stay idempotent.
+    sed -i '/^# CoLinux overrides below this line\.$/,$d' "$OS_RELEASE"
+    cat >> "$OS_RELEASE" <<'EOF'
+# CoLinux overrides below this line.
+NAME="CoLinux"
+PRETTY_NAME="CoLinux 1.0 (Debian 12 bookworm, LXQt)"
+HOME_URL="https://github.com/Inexra1/CoLinux"
+BUG_REPORT_URL="https://github.com/Inexra1/CoLinux/issues"
+SUPPORT_URL="https://github.com/Inexra1/CoLinux/issues"
+ID_LIKE=debian
+EOF
+fi
+
+# --- hostname -----------------------------------------------------------------
+# live-build already writes /etc/hostname from --hostname; only fill it in
+# when missing so rebuilds (and hook tests) are safe.
+if [ ! -s "$R/etc/hostname" ]; then
+    printf '%s\n' "colinux" > "$R/etc/hostname"
+fi
+
+# --- live user in the sudo group ----------------------------------------------
+# The sudoers drop-in (includes.chroot/etc/sudoers.d/010-colinux-live) grants
+# passwordless sudo to %sudo; make sure the live user is a member. Real
+# chroot only — never mutate the build host's user database.
+if [ -z "$R" ] && id colinux >/dev/null 2>&1; then
+    if ! id -nG colinux 2>/dev/null | tr ' ' '\n' | grep -qx sudo; then
+        usermod -aG sudo colinux || adduser colinux sudo || true
+    fi
+fi
+
+echo "[hook 0100] CoLinux branding applied"

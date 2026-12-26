@@ -1,0 +1,43 @@
+### CoLinux GRUB configuration — EXAMPLE ONLY, not installed verbatim.
+#
+# live-build generates the real grub.cfg at build time, substituting the
+# kernel version from the Debian archive. This file exists so you can see
+# the shape of the entry and copy it into place (as grub.cfg, without the
+# .example suffix) only if you intend to maintain the override yourself.
+# See ../README.md in this directory first.
+
+set timeout=5
+set timeout_style=menu
+
+insmod part_gpt
+insmod part_msdos
+insmod fat
+insmod exfat
+insmod ntfs
+insmod ntfscomp
+insmod hfsplus
+insmod udf
+insmod iso9660
+insmod loopback
+insmod all_video
+insmod gfxmenu
+insmod gfxterm
+insmod gfxpayload
+insmod png
+
+search --no-floppy --label COLINUX --set=root
+
+menuentry "CoLinux (live)" {
+    set gfxpayload=keep
+    linux ($root)/live/vmlinuz-<KERNEL_VERSION> \
+        boot=live components quiet splash \
+        username=colinux hostname=colinux
+    initrd ($root)/live/initrd.img-<KERNEL_VERSION>
+}
+
+menuentry "CoLinux (live, fail-safe graphics)" {
+    linux ($root)/live/vmlinuz-<KERNEL_VERSION> \
+        boot=live components nomodeset \
+        username=colinux hostname=colinux
+    initrd ($root)/live/initrd.img-<KERNEL_VERSION>
+}

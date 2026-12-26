@@ -49,7 +49,7 @@ make deps-install          # or: sudo apt-get install live-build debootstrap xor
 make iso                   # produces colinux-bookworm-amd64.iso
 
 # 3. Try it in a VM with 1 GB RAM (needs qemu-system-x86)
-make qemu                  # COLINUX_RAM_MB=512 make qemu  for the minimum
+make qemu RAM=512        # minimum target hardware (default: 1024 MB)
 
 # 4. Inside the booted desktop, open a terminal and check idle RAM:
 ./scripts/verify-ram.sh --wait 30

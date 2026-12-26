@@ -2,6 +2,7 @@
 # ISO images produced by `make iso` (live-build names its output
 # live-image-<arch>.hybrid.iso; scripts/build-iso.sh renames it).
 *.iso
+*.iso.sha256
 *.img
 live-image-*
 

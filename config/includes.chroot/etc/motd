@@ -1,0 +1,10 @@
+CoLinux — minimal Debian + LXQt, built for low RAM.
+
+  * Documentation:  /usr/share/doc/colinux* is not installed on the live
+    image; see docs/ in the source repository (github.com/Inexra1/CoLinux).
+  * Idle RAM check: run  scripts/verify-ram.sh --wait 30  in a terminal
+    after boot. Target: roughly 300-400 MB used at the desktop.
+  * This live system is ephemeral — changes are lost on reboot unless you
+    boot with a persistence volume. See docs/USAGE.md.
+
+Have a low-memory machine? ZRAM swap is already active (see `zramctl`).

@@ -1,0 +1,8 @@
+# CoLinux LIVE system: passwordless sudo for members of the sudo group, so a
+# live session is usable without an installer asking for passwords.
+#
+# This is appropriate for a live ISO booted from trusted media. On a system
+# installed to disk, remove this file (or at least the NOPASSWD grant):
+#   sudo rm /etc/sudoers.d/010-colinux-live
+# See docs/USAGE.md ("Installing to disk") and docs/RAM_OPTIMIZATION.md.
+%sudo ALL=(ALL) NOPASSWD: ALL

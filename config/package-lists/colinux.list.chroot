@@ -1,0 +1,58 @@
+# CoLinux base system — Debian 12 "bookworm", amd64, no desktop.
+#
+# Installed by live-build into every image. Everything here must exist in
+# Debian bookworm (main/contrib/non-free-firmware). The desktop layer lives
+# in lxqt.list.chroot; keeping the two separate makes the base reusable for
+# a future server/console variant.
+#
+# Deliberately NOT installed (see docs/RAM_OPTIMIZATION.md):
+#   rsyslog         journald alone handles logging (Storage=volatile, capped)
+#   systemd-resolved  NetworkManager + dnsmasq provide DNS instead
+#   cups, avahi-daemon, ModemManager, bluez   printing/zeroconf/modem/bluetooth
+#   snapd, packagekit, gnome-software        store/updater daemons
+#   ifupdown        NetworkManager is the only network manager
+
+# --- core utilities ----------------------------------------------------------
+sudo
+bash-completion
+ca-certificates
+curl
+wget
+less
+nano
+vim-tiny
+htop
+procps
+iproute2
+iputils-ping
+bind9-dnsutils
+openssh-client
+
+# --- system plumbing ---------------------------------------------------------
+dbus
+polkitd
+udisks2
+upower
+kmod
+locales
+console-setup
+systemd-timesyncd
+
+# --- networking (NetworkManager only) ---------------------------------------
+network-manager
+network-manager-gnome
+wpasupplicant
+dnsmasq-base
+
+# --- live system -------------------------------------------------------------
+live-boot
+live-config
+
+# --- memory: ZRAM swap (configured via /etc/default/zramswap) ----------------
+zram-tools
+
+# --- firmware (free + the commonly needed non-free drivers) ------------------
+# Modules are in the kernel either way; these packages only add the firmware
+# blobs. Drop firmware-linux-nonfree for a smaller ISO if you only run in VMs.
+firmware-linux-free
+firmware-linux-nonfree

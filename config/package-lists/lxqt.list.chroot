@@ -1,0 +1,66 @@
+# CoLinux desktop — LXQt only (no GNOME / KDE / Xfce anywhere in the image).
+#
+# Strategy: lxqt-core (session, panel, runner, config, notification daemon,
+# PolicyKit agent, Openbox window manager, …) plus the few applications a
+# usable desktop needs, each chosen for small idle footprint. Packages are
+# installed with --apt-recommends false (see scripts/build-iso.sh), so only
+# Depends are pulled — Recommends such as Tracker, GNOME Software or
+# printer drivers never enter the image.
+#
+# Deliberately NOT installed:
+#   cups / system-config-printer / sane   printing & scanning stack
+#   bluez / blueman                       Bluetooth (daemon + tray)
+#   gnome-software / packagekit           software-store daemon stack
+#   tracker-miner                         filesystem indexer (uses CPU/RAM, indexes an ephemeral home)
+#   thunderbird / libreoffice / gimp      large suites — install on demand with apt
+
+# --- LXQt core -----------------------------------------------------------------
+lxqt-core
+lxqt-powermanagement
+lxqt-sudo
+lxqt-screenshot
+openbox
+obconf
+
+# --- display manager -----------------------------------------------------------
+# SDDM is the LXQt-native greeter (Qt). Autologin is configured in
+# includes.chroot/etc/sddm.conf.d/10-colinux.conf, so after boot the greeter
+# hands over to the session immediately.
+sddm
+
+# --- X.org + drivers -------------------------------------------------------------
+# Explicit driver list (with --apt-recommends false the xorg metapackage
+# alone would not reliably pull video drivers). Modesetting/QXL cover VMs.
+xorg
+xserver-xorg-video-intel
+xserver-xorg-video-amdgpu
+xserver-xorg-video-ati
+xserver-xorg-video-nouveau
+xserver-xorg-video-vesa
+xserver-xorg-video-fbdev
+xserver-xorg-video-modesetting
+xserver-xorg-video-qxl
+xserver-xorg-input-libinput
+libgl1-mesa-dri
+
+# --- default applications ---------------------------------------------------------
+pcmanfm-qt          # file manager (also draws the desktop)
+qterminal           # terminal
+featherpad          # text editor
+lximage-qt          # image viewer
+lxqt-archiver       # archive manager
+firefox-esr         # browser (installed, never autostarted — idle cost: 0)
+mpv                 # media player
+synaptic            # graphical package manager (aptdaemon only on demand)
+
+# --- audio (PipeWire, lighter than a full PulseAudio+Gnome stack) ----------------
+pipewire
+pipewire-pulse
+wireplumber
+pavucontrol
+alsa-utils
+
+# --- fonts & icons ------------------------------------------------------------------
+fonts-dejavu-core
+fonts-liberation
+papirus-icon-theme
